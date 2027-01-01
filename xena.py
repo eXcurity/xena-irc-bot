@@ -408,9 +408,9 @@ def mood_text(humor, energy):
 
 
 DIRECT_FILLER = re.compile(
-    r"^(?:ok(?:ay)?|ya+h?|pois|obrigad[oa]|obg|thx|ty|l+o+l+|lmao+|rofl|x+d+|[ha]{3,}|[he]{4,}|h+i+h+i+|k{3,}|r+s+|fixe|top|nice|boa)$"
+    r"^(?:ok(?:ay)?|ya+h?|pois|obrigad[oa]|obg|thx|ty|l+o+l+|lmao+|rofl|x+d+|[ha]{3,}|[he]{3,}|h+i+h+i+|k{3,}|r+s+|omg+|fixe|top|nice|boa)$"
 )
-ASCII_SMILEY = re.compile(r"(?:[:;=8][-o*']?[)dp(/\\|*]+|\^\^|<3)", re.I)
+ASCII_SMILEY = re.compile(r"(?:[:;=8][-o*']?[)dp(/\\|*x]+|-\.-|\^\^|<3)", re.I)
 BR_LEAK = re.compile(
     r"\b(?:voce|voces|galera|moleque|molecada|banheiro|(?:na|da|a)\s+privada|celular|onibus|bunda|bundinha|buceta|xoxota|xereca|"
     r"piroca|boquete|tamo|ta ligado|cade|fala serio|pode crer|gostoso|grana|bacana|putz|bagulho|tipo assim|(?:pra|para) caramba|"
@@ -510,6 +510,8 @@ def is_reaction_only(msg, nick):
     body = normalize(msg).strip()
     body = re.sub(rf"^@?{alias}\s*[:,]?\s*", "", body)
     body = re.sub(rf"[, ]*@?{alias}[?!. ]*$", "", body).strip()
+    if ASCII_SMILEY.fullmatch(body):
+        return True
     if not body.strip('!?.,:- '):                        # só o nome é chamá-la; nome com emojis é só reação
         return bool(re.search(r"[^\w\s@:,.!?-]", msg))
     if re.fullmatch(r"\?+", body):
@@ -1456,7 +1458,7 @@ class Xena:
     def can_start(self, now):
         """A lull in a living conversation, at night, and not too often. Call with turn_lock held."""
         hour = time.localtime(now).tm_hour + time.localtime(now).tm_min / 60
-        if not self.joined_channel or self.pending or not (hour >= 20.5 or hour < 2):
+        if not self.joined_channel or self.pending or not ((16 <= hour < 18) or hour >= 20 or hour < 3):
             return False
         if self.starts["night"] == night_of(now) and self.starts["count"] >= MAX_STARTS_PER_NIGHT:
             return False

@@ -1160,3 +1160,8 @@ class XenaTests(unittest.TestCase):
         for invalid in ("{invalid", "[]", "null"):
             path.write_text(invalid, encoding="utf-8")
             self.assertEqual(xena.load_nick_genders(path), {})
+
+    def test_extra_channel_reactions_and_start_window(self):
+        for r in ["xD", "lol", ":x", "-.-", "heh", "omg"]:
+            with self.subTest(reaction=r):
+                self.assertTrue(xena.is_reaction_only(r, "Xena"))
