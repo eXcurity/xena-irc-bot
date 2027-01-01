@@ -145,17 +145,18 @@ START_GAP = 5400              # segundos entre elas
 THREAD_MIN_AGE = 2700
 THREAD_MAX_AGE = 36 * 3600
 
-NICK_GENDERS = {
-    # Female
-    "inez_": "F", "joker_": "F", "madamesubversion": "F", "nubia": "F",
-    "random": "F", "rockstargirl": "F", "kitkat": "F",
-    # Male
-    "coelhodomal": "M", "corvus": "M", "eraumavez": "M", "gabriel": "M",
-    "howsoonisnow": "M", "iru": "M", "monsieurpunition": "M", "o_tipo": "M",
-    "pecador_sintra": "M", "pisco": "M", "rogue": "M", "rookie": "M",
-    "subtil": "M", "vantarus": "M", "z00m": "M",
-    "mesh": "M", "deep_silence": "M", "basquiat": "M", "mancha": "M",
-}
+def load_nick_genders(path=os.path.join(HERE, "nick_genders.json")):
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return data
+
+
+NICK_GENDERS = load_nick_genders()
 
 
 def gender_for(nick):
@@ -323,9 +324,9 @@ WARM = re.compile(
 
 
 DIRTY = re.compile(
-    r"\b(?:con(?:a|as|inha)|cus?|cuzinho|cuzao|rabos?|peidas?|tesao|tesud[oa]s?|tusa|quecas?|foder|fodia\w*|fodemos|chup\w+|mam(?:ar|as|ava|ada)|"
+    r"\b(?:con(?:a|as|inha|aca)|cus?|cuzinho|cuzao|rabos?|peidas?|tesao|tesud[oa]s?|tusa|quecas?|foder|fodia\w*|fodemos|chup\w+|mam(?:ar|as|ava|ada)|"
     r"pich\w+|pilas?|picas?|broches?|minetes?|crica|xaxa|grelo|penis|vaginas?|sexo|sexual\w*|sexting|anal|rimjob|strap\w*|dildos?|"
-    r"vibrador\w*|nudes?|punhetas?|masturb\w+|esporr\w+|orgasmos?|porn\w*|pinar|porca|porcaria|badalhoc\w+|taradi?\w*)\b"
+    r"vibrador\w*|nudes?|punhetas?|masturb\w+|esporr\w+|orgasmos?|porn\w*|pinar|porca|badalhoc\w+|taradi?\w*|pitos?|pipis?|pachacha|mamocas?|tetas?|mamilos?|clitoris|molhad(?:a|inha)|dedadas?|bicos?|69|fetiches?|bdsm|latex|lingerie|algemas?|chicotes?)\b"
 )
 DIRTY_INSULT = re.compile(r"\b(?:vai(?:-te)?|vao-se|va-se) (?:foder|levar no cu|chupar\w*)\b")
 
@@ -602,6 +603,22 @@ REPLY_STOPWORDS = set(
 )
 
 
+def shares_trigram(text, earlier):
+    def trigrams(line):
+        words = re.findall(r"\w+", normalize(line))
+        result = set()
+        for i in range(len(words) - 2):
+            tri = tuple(words[i:i + 3])
+            if any(len(word) >= 4 and word not in REPLY_STOPWORDS for word in tri):
+                result.add(tri)
+        return result
+
+    current = trigrams(text)
+    if not current:
+        return False
+    return any(current & trigrams(line) for line in list(earlier)[-3:])
+
+
 SECOND_PERSON_PT = re.compile(
     r"\b(?:estas|tas|es|tens|queres|vais|fizeste|disseste|achas|podes|sabes|gostas|foste|estavas|teu|tua|contigo)\b"
 )
@@ -779,7 +796,9 @@ def reply_lines(text, nick):
     result = []
     short = len(text.split()) <= 10
     for part in re.split(r"\n+" if short else r"\n+|(?<=[.!?])\s+", text):
-        part = re.sub(rf"^\s*{re.escape(nick)}\s*:\s*", "", part, flags=re.I).strip(' "')
+        part = re.sub(rf"^\s*{re.escape(nick)}\s*:\s*", "", part, flags=re.I).strip()
+        if len(part) >= 2 and part[0] == '"' and part[-1] == '"':
+            part = part[1:-1].strip()
         if not part:
             continue
         if part.startswith(("!", "/", ".")) and not part.startswith("..."):
@@ -1770,7 +1789,7 @@ class Xena:
              "NUNCA fales de ti na 3.ª pessoa ('ela gostava...'). Fala sempre na 1.ª pessoa ('eu', 'tou', 'quero')"),
             ("exemplo", copies_example(text),
              "copiaste um dos exemplos. Diz outra coisa, com outra ideia e outras palavras"),
-            ("repetido", len(text.split()) >= 2 and normalize(text) in {normalize(line) for line in earlier[-8:]},
+            ("repetido", (len(text.split()) >= 2 and normalize(text) in {normalize(line) for line in earlier[-8:]}) or shares_trigram(text, earlier),
              "já disseste exatamente isso há pouco. Diz de outra maneira"),
         )
         return [(name, fix) for name, bad, fix in checks if bad]

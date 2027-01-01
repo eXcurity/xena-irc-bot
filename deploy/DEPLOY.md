@@ -23,7 +23,7 @@ ssh root@IP
 sh ~/xena/deploy/setup.sh
 ```
 
-That's it. She connects, identifies to NickServ and joins #meuqueridomanicómio. From now on she:
+That's it. She connects, identifies to NickServ and joins #yourchannel. From now on she:
 - starts by herself when the server boots
 - restarts by herself 15s after any crash
 - reconnects by herself if the IRC connection drops
@@ -53,5 +53,5 @@ She isn't on ChanServ's access list, so she may lose op whenever she reconnects.
 from the founder account so ChanServ gives op back automatically:
 
 ```
-/msg ChanServ ACCESS #meuqueridomanicómio ADD Xena 5
+/msg ChanServ ACCESS #yourchannel ADD Xena 5
 ```

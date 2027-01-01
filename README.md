@@ -2,7 +2,7 @@
 
 Xena is a conversational IRC bot written in Python with no third-party dependencies. She uses an OpenRouter LLM to chat in informal European Portuguese, connecting over TLS and authenticating with SASL (with NickServ fallback). Each channel has its own persistent memory and conversation logs in `logs/xena/`.
 
-The default persona contains profanity and adult humor. Customize `SYSTEM_PROMPT` and the `NICK_GENDERS` mapping in `xena.py` for your channel.
+The default persona contains profanity and adult humor. Customize `SYSTEM_PROMPT` in `xena.py` for your channel.
 
 ## Configuration
 
@@ -15,6 +15,8 @@ cp .env.example .env
 Set `IRC_BOT_ENABLED=1` to enable the bot and `IRC_AUTO_JOIN=1` to join the configured channel automatically. Each nickname has its own IRC password variable: for `Xena`, use `IRC_PASSWORD_XENA`. Existing environment variables take precedence over values in `.env`.
 
 On Windows, `py registar_nick.py` registers the configured nickname on PTnet. It stops any running Xena instance and restarts it after registration.
+
+Optionally, create `nick_genders.json` next to `xena.py` to define custom nickname genders, for example `{"alice": "F", "bruno": "M"}`. Use lowercase nicknames. If the file is missing or invalid, no custom gender mapping is used. This file is ignored by Git.
 
 ## Run
 

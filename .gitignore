@@ -11,3 +11,4 @@ __pycache__/
 *.pyc
 memory.json
 replies-*.json
+nick_genders.json

@@ -732,16 +732,18 @@ class XenaTests(unittest.TestCase):
         self.assertIn("quadrado", prompt_text)
 
     def test_nick_gender_hints(self):
-        for nick in ("Inez_", "joker_", "MadameSubversion", "nubia", "random", "Rockstargirl"):
-            self.assertEqual(xena.gender_for(nick), "F")
-        for nick in ("Corvus", "Pecador_Sintra", "Subtil", "Vantarus", "Gabriel", "CoelhoDoMal", "Basquiat-caro"):
-            self.assertEqual(xena.gender_for(nick), "M")
-        self.send("Xena, viste o Gabriel e a joker_?", "EraUmaVez")
-        api = self.process("vi os dois")
-        prompt_text = api.call_args.args[0][1]["content"]
-        self.assertIn("EraUmaVez: homem (ele/o)", prompt_text)
-        self.assertIn("gabriel: homem (ele/o)", prompt_text)
-        self.assertIn("joker_: mulher (ela/a)", prompt_text)
+        mapping = {"alice_": "F", "beatriz_": "F", "bruno": "M", "carlos": "M", "diogo": "M"}
+        with patch.object(xena, "NICK_GENDERS", mapping):
+            for nick in ("Alice_", "Beatriz_"):
+                self.assertEqual(xena.gender_for(nick), "F")
+            for nick in ("Bruno", "Carlos", "Diogo-caro"):
+                self.assertEqual(xena.gender_for(nick), "M")
+            self.send("Xena, viste o Bruno e a beatriz_?", "Carlos")
+            api = self.process("vi os dois")
+            prompt_text = api.call_args.args[0][1]["content"]
+            self.assertIn("Carlos: homem (ele/o)", prompt_text)
+            self.assertIn("bruno: homem (ele/o)", prompt_text)
+            self.assertIn("beatriz_: mulher (ela/a)", prompt_text)
 
     def test_context_window_cutoff_and_pruning(self):
         # 1. Preload drops lines older than 10 minutes from today's log
@@ -1128,3 +1130,33 @@ class XenaTests(unittest.TestCase):
         self.process("nervosa, e com razão")
         self.send("porquê estás nervosa ?", "HowSoonIsNow")
         self.assertFalse(self.bot.reply_jobs.empty())
+
+    def test_reply_lines_preserves_internal_quotes(self):
+        line = 'e depois dás-me só um "Xena:"'
+        self.assertEqual(xena.reply_lines(line, "Xena"), [line])
+        self.assertEqual(xena.reply_lines('"olá"', "Xena"), ["olá"])
+
+    def test_trigram_repetition_triggers_retry(self):
+        previous = ["ele diz que fala em madame e coise"]
+        repeated = "ele passou a falar em madame e coise"
+        self.assertTrue(xena.shares_trigram(repeated, previous))
+        self.assertFalse(xena.shares_trigram("amanhã vou passear ao jardim", previous))
+        self.assertFalse(xena.shares_trigram("e eu não sei", ["e eu não sei cantar"]))
+        self.assertFalse(xena.shares_trigram(repeated, previous + ["chuva", "vento", "sol"]))
+        self.assertIn("repetido", [name for name, _ in self.bot.faults(repeated, "", previous)])
+        self.assertNotIn("repetido", [name for name, _ in self.bot.faults("amanhã vou passear ao jardim", "", previous)])
+
+    def test_dirty_additional_slang_and_porcaria(self):
+        for text in ("nao me dás pito", "69", "fetiche latex"):
+            self.assertTrue(xena.is_dirty(text), text)
+        self.assertFalse(xena.is_dirty("que porcaria de tempo"))
+
+    def test_load_nick_genders(self):
+        path = self.root / "nick_genders.json"
+        self.assertEqual(xena.load_nick_genders(path), {})
+        mapping = {"alice_": "F", "bruno": "M", "joão": "M"}
+        path.write_text(json.dumps(mapping, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(xena.load_nick_genders(path), mapping)
+        for invalid in ("{invalid", "[]", "null"):
+            path.write_text(invalid, encoding="utf-8")
+            self.assertEqual(xena.load_nick_genders(path), {})

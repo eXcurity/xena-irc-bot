@@ -1,5 +1,5 @@
 [Unit]
-Description=Xena IRC bot (#vegas @ PTnet)
+Description=Xena IRC bot (#yourchannel @ PTnet)
 After=network-online.target
 Wants=network-online.target
 
