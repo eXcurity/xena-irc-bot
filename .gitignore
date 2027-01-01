@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+logs/
+*.log
+*.log.old
+backups/
+*.pre-comeback
+*.bak*
+__pycache__/
+*.pyc
+memory.json
+replies-*.json

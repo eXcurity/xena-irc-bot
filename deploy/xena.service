@@ -1,0 +1,16 @@
+[Unit]
+Description=Xena IRC bot (#vegas @ PTnet)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xena
+WorkingDirectory=/opt/xena
+ExecStart=/usr/bin/python3 -u /opt/xena/xena.py
+Restart=always
+RestartSec=15
+Environment=PYTHONIOENCODING=utf-8
+
+[Install]
+WantedBy=multi-user.target
